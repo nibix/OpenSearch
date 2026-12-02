@@ -11,9 +11,11 @@ package org.opensearch.action.support;
 import org.opensearch.common.annotation.ExperimentalApi;
 import org.opensearch.index.mapper.FieldValueTransformation;
 
-import java.util.Collection;
-import java.util.HashMap;
+import java.util.AbstractMap;
+import java.util.AbstractSet;
+import java.util.Iterator;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Field-value transformations for one concrete index and read request. A policy returned by
@@ -34,12 +36,49 @@ public interface FieldValueTransformationPolicy {
             }
 
             @Override
-            public Map<String, FieldValueTransformation> resolve(Collection<String> mappedLeafFields) {
-                Map<String, FieldValueTransformation> resolved = new HashMap<>();
-                for (String field : mappedLeafFields) {
-                    resolved.put(field, FieldValueTransformation.none());
-                }
-                return Map.copyOf(resolved);
+            public Map<String, FieldValueTransformation> resolve(Set<String> mappedLeafFields) {
+                return new AbstractMap<>() {
+                    @Override
+                    public Set<Entry<String, FieldValueTransformation>> entrySet() {
+                        return new AbstractSet<>() {
+                            @Override
+                            public Iterator<Entry<String, FieldValueTransformation>> iterator() {
+                                Iterator<String> fields = mappedLeafFields.iterator();
+                                return new Iterator<>() {
+                                    @Override
+                                    public boolean hasNext() {
+                                        return fields.hasNext();
+                                    }
+
+                                    @Override
+                                    public Entry<String, FieldValueTransformation> next() {
+                                        return Map.entry(fields.next(), FieldValueTransformation.none());
+                                    }
+                                };
+                            }
+
+                            @Override
+                            public int size() {
+                                return mappedLeafFields.size();
+                            }
+                        };
+                    }
+
+                    @Override
+                    public FieldValueTransformation get(Object key) {
+                        return mappedLeafFields.contains(key) ? FieldValueTransformation.none() : null;
+                    }
+
+                    @Override
+                    public boolean containsKey(Object key) {
+                        return mappedLeafFields.contains(key);
+                    }
+
+                    @Override
+                    public int size() {
+                        return mappedLeafFields.size();
+                    }
+                };
             }
         };
     }
@@ -51,10 +90,10 @@ public interface FieldValueTransformationPolicy {
     FieldValueTransformation resolve(String mappedLeafField);
 
     /**
-     * Resolves every supplied fully qualified mapped leaf field. The result contains exactly one entry for every
-     * distinct element in {@code mappedLeafFields}, including unmasked fields with a
-     * {@link FieldValueTransformation.None} value. Each value is non-null and represents the same transformation
-     * as {@link #resolve(String)} for that field. Duplicate input fields appear once as map keys.
+     * Resolves every supplied fully qualified mapped leaf field. The result contains exactly the fields in
+     * {@code mappedLeafFields}, including unmasked fields with a {@link FieldValueTransformation.None} value.
+     * Each value is non-null and represents the same transformation as {@link #resolve(String)} for that field.
+     * The returned map may be backed by the supplied set, which must not be modified while the map is in use.
      */
-    Map<String, FieldValueTransformation> resolve(Collection<String> mappedLeafFields);
+    Map<String, FieldValueTransformation> resolve(Set<String> mappedLeafFields);
 }

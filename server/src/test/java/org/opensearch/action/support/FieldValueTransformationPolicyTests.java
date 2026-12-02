@@ -13,6 +13,7 @@ import org.opensearch.test.OpenSearchTestCase;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class FieldValueTransformationPolicyTests extends OpenSearchTestCase {
 
@@ -27,10 +28,17 @@ public class FieldValueTransformationPolicyTests extends OpenSearchTestCase {
         assertTrue(hash.isPresent());
         assertTrue(regex.isPresent());
         assertSame(FieldValueTransformation.none(), policy.resolve("visible"));
-        assertEquals(
-            Map.of("visible", FieldValueTransformation.none(), "secret", FieldValueTransformation.none()),
-            policy.resolve(List.of("visible", "secret", "visible"))
+        Map<String, FieldValueTransformation> expected = Map.of(
+            "visible",
+            FieldValueTransformation.none(),
+            "secret",
+            FieldValueTransformation.none()
         );
-        assertEquals(Map.of(), policy.resolve(List.of()));
+        Map<String, FieldValueTransformation> resolved = policy.resolve(Set.of("visible", "secret"));
+        assertEquals(expected, resolved);
+        assertEquals(resolved, expected);
+        assertNull(resolved.get("missing"));
+        assertThrows(UnsupportedOperationException.class, () -> resolved.put("missing", FieldValueTransformation.none()));
+        assertEquals(Map.of(), policy.resolve(Set.of()));
     }
 }

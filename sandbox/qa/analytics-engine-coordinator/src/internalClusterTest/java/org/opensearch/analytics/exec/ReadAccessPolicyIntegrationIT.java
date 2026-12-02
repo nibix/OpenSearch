@@ -1035,7 +1035,7 @@ public class ReadAccessPolicyIntegrationIT extends OpenSearchIntegTestCase {
                     }
 
                     @Override
-                    public Map<String, FieldValueTransformation> resolve(Collection<String> mappedLeafFields) {
+                    public Map<String, FieldValueTransformation> resolve(Set<String> mappedLeafFields) {
                         Map<String, FieldValueTransformation> resolved = new HashMap<>();
                         for (String field : mappedLeafFields) {
                             resolved.put(field, resolveFieldValueTransformation(index, field, authorization));

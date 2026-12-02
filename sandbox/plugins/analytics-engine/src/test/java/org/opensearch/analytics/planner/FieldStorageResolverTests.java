@@ -17,10 +17,10 @@ import org.opensearch.core.index.Index;
 import org.opensearch.index.mapper.FieldValueTransformation;
 import org.opensearch.test.OpenSearchTestCase;
 
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -192,7 +192,7 @@ public class FieldStorageResolverTests extends OpenSearchTestCase {
             }
 
             @Override
-            public Map<String, FieldValueTransformation> resolve(Collection<String> mappedLeafFields) {
+            public Map<String, FieldValueTransformation> resolve(Set<String> mappedLeafFields) {
                 Map<String, FieldValueTransformation> resolved = new HashMap<>();
                 for (String field : mappedLeafFields) {
                     resolved.put(field, hash);
